@@ -80,8 +80,11 @@ try {
     if ($path -cne $installed) { throw 'Windows Installer used the wrong directory.' }
     if (!(Test-Path -LiteralPath $startMenu -PathType Leaf)) { throw 'Portis Start menu shortcut is missing.' }
     $shell = New-Object -ComObject WScript.Shell
-    if ($shell.CreateShortcut($startMenu).TargetPath -cne (Join-Path $installed 'Portis Desktop.exe')) {
-        throw 'The Start menu shortcut points to the wrong executable.'
+    $target = $shell.CreateShortcut($startMenu).TargetPath
+    $desktop = Join-Path $installed 'Portis Desktop.exe'
+    if (!$target -or !(Test-Path -LiteralPath $target -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -cne (Get-FileHash -LiteralPath $desktop -Algorithm SHA256).Hash) {
+        throw 'The Start menu shortcut does not resolve to the installed desktop binary.'
     }
     foreach ($file in @('portis.exe','Portis Desktop.exe','VERSION','LICENSE','skills/portis/SKILL.md','assets/licenses/NotoSansSC-OFL.txt')) {
         $portableHash = (Get-FileHash -LiteralPath (Join-Path $portable $file)).Hash
