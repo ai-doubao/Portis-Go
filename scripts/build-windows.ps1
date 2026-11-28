@@ -1,16 +1,21 @@
 param(
-    [ValidatePattern('^(dev|v[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?)$')]
-    [string]$Version = 'dev',
+    [string]$Version,
     [string]$OutDir
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+if (!$PSBoundParameters.ContainsKey('Version')) {
+    $Version = [IO.File]::ReadAllText((Join-Path $root 'VERSION')).Trim()
+}
+if ($Version -cnotmatch '\A(?:0|[1-9][0-9]{0,2})(?:\.(?:0|[1-9][0-9]{0,2})){2}\z') {
+    throw 'Version must be X.X.X with each number from 0 to 999 and no leading zeros.'
+}
 if (!$OutDir) { $OutDir = Join-Path $root 'dist' }
 $OutDir = [IO.Path]::GetFullPath($OutDir)
 $frontend = Join-Path $root 'cmd/portis-desktop/frontend'
 $stage = Join-Path ([IO.Path]::GetTempPath()) ('portis-build-' + [guid]::NewGuid().ToString('N'))
-$name = "Portis-$Version-windows-amd64.zip"
+$name = "Portis-$Version-windows-x86_64-portable.zip"
 $package = Join-Path $OutDir $name
 
 function Copy-Notices([string]$Source, [string]$Destination) {

@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     tags:
-      - 'v*'
+      - '[0-9]*.[0-9]*.[0-9]*'
 
 permissions:
   contents: read
@@ -41,24 +41,26 @@ jobs:
           exit $LASTEXITCODE
       - name: Build and check the Windows archive
         shell: pwsh
-        env:
-          PORTIS_BUILD_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
         run: |
-          ./scripts/build-windows.ps1 -Version $env:PORTIS_BUILD_VERSION
+          $version = (Get-Content -LiteralPath VERSION -Raw).Trim()
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne $version) {
+            throw 'The release tag must match VERSION.'
+          }
+          ./scripts/build-windows.ps1 -Version $version
           go vet -mod=readonly -tags desktop,production ./cmd/portis-desktop
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $extracted = Join-Path $env:RUNNER_TEMP 'Portis Client'
-          Expand-Archive -LiteralPath "dist/Portis-${env:PORTIS_BUILD_VERSION}-windows-amd64.zip" -DestinationPath $extracted
+          Expand-Archive -LiteralPath "dist/Portis-$version-windows-x86_64-portable.zip" -DestinationPath $extracted
           $cli = Join-Path $extracted 'portis.exe'
-          $version = & $cli --version
-          if ($LASTEXITCODE -ne 0 -or $version -cne $env:PORTIS_BUILD_VERSION) { throw 'Wrong CLI version.' }
+          $actual = & $cli --version
+          if ($LASTEXITCODE -ne 0 -or $actual -cne $version) { throw 'Wrong CLI version.' }
           $result = & $cli preview '[remote ssh][dev01] pwd'
           if ($LASTEXITCODE -ne 0 -or $result -cne '{"host":"dev01","command":"pwd"}') { throw 'Packed CLI did not return the expected preview.' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: portis-windows-amd64
           path: |
-            dist/Portis-*-windows-amd64.zip
+            dist/Portis-*-windows-x86_64-portable.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
