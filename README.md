@@ -19,7 +19,13 @@ Here's what I'd rather have it send:
 [remote ssh][dev01] pwd
 ```
 
-That's the interface I want to build. There's no Portis client or skill to install yet.
+That's the interface I want to build. The Go CLI starts, but it only prints help for now. With Go 1.25 or newer, run this from the repository root:
+
+```powershell
+go run ./cmd/portis --help
+```
+
+You should see `Usage:`. No SSH connection is made, and there's no skill to install yet.
 
 `[remote ssh]` selects the tool. `dev01` is just what I call that host in Portis; `[remote ssh][研发 / Dev #01] pwd` works as an example too. Portis looks up the name locally. Linux gets the command after the brackets.
 

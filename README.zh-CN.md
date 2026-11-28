@@ -19,7 +19,13 @@ Portis 想省掉的是前面那几轮。让 AI 只交这一行：
 [remote ssh][dev01] pwd
 ```
 
-目前只有文档和设计，还没有可安装的客户端或 Skill。上面是接口草案，不是 PowerShell 命令。
+上面是接口草案。Go 命令行程序现在可以启动，目前只有帮助页。用 Go 1.25 或更新版本，在仓库根目录运行：
+
+```powershell
+go run ./cmd/portis --help
+```
+
+你会看到 `Usage:`。这一步只显示帮助，不连接 SSH；Skill 还没有可安装版本。
 
 `[remote ssh]` 选中远程工具。`dev01` 是你给主机起的名字，也可以写成 `[remote ssh][研发 / Dev #01] pwd`。Portis 在本地查主机，两对方括号后面的 `pwd` 才是交给 Linux 的命令。
 
