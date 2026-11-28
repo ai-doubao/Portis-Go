@@ -1,14 +1,6 @@
 @font-face {
-  font-family: 'HarmonyOS Sans';
-  src: url('/fonts/harmonyos-sans.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'HarmonyOS Sans SC';
-  src: url('/fonts/harmonyos-sans-sc.ttf') format('truetype');
+  font-family: 'Noto Sans SC';
+  src: url('/fonts/NotoSansSC-Regular.otf') format('opentype');
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -19,13 +11,9 @@ body {
 }
 
 .radix-themes {
-  --default-font-family: 'HarmonyOS Sans', 'Segoe UI', system-ui, sans-serif;
+  --default-font-family: 'Noto Sans SC', 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif;
   --heading-font-family: var(--default-font-family);
   --code-font-family: 'Cascadia Mono', Consolas, monospace;
-}
-
-:lang(zh-CN) .radix-themes {
-  --default-font-family: 'HarmonyOS Sans SC', 'HarmonyOS Sans', 'Microsoft YaHei UI', 'Segoe UI', sans-serif;
 }
 
 .app {
@@ -341,9 +329,7 @@ pre {
 
 .app-footer {
   display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  justify-content: flex-end;
   padding-block: 0.875rem 1rem;
   border-top: 1px solid var(--line);
   color: var(--muted);

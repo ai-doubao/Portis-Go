@@ -1,0 +1,44 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Portis" Manufacturer="ai-doubao" Scope="perUser" InstallerVersion="500"
+           Version="$(var.MsiVersion)" ProductCode="$(var.ProductCode)"
+           UpgradeCode="{8E041271-6DF8-488A-93AC-D403AED7DF96}">
+    <SummaryInformation Description="Portis for Windows x64" />
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of Portis is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Property Id="PORTISVERSION" Value="$(var.Version)" />
+    <Property Id="REBOOT" Value="ReallySuppress" />
+    <Property Id="INSTALLFOLDER" Secure="yes" />
+    <Property Id="PORTISPREVIOUSFOLDER" Secure="yes">
+      <RegistrySearch Id="PreviousInstallFolder" Root="HKCU" Key="Software\Portis\Installer"
+                      Name="InstallFolder" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="INSTALLFOLDER" Value="[PORTISPREVIOUSFOLDER]" After="AppSearch"
+                 Condition="NOT INSTALLFOLDER AND PORTISPREVIOUSFOLDER" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Portis">
+          <Component Id="InstallLocation" Guid="*">
+            <RegistryValue Root="HKCU" Key="Software\Portis\Installer" Name="InstallFolder"
+                           Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+            <RemoveFolder Id="RemoveEmptyProgramsFolder" Directory="ProgramsFolder" On="uninstall" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="*">
+        <Shortcut Id="PortisShortcut" Name="Portis" Target="[#PortisDesktop]" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\Portis\Installer" Name="StartMenuShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <UI>
+      <EmbeddedUI Id="PortisSetup.dll" SourceFile="$(var.EmbeddedUI)" />
+    </UI>
+    <Feature Id="Portis" Level="1">
+      <ComponentGroupRef Id="Payload" />
+      <ComponentRef Id="InstallLocation" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Package>
+</Wix>

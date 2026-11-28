@@ -19,14 +19,18 @@ Portis 省掉前面那几轮。AI 给工具这一行就够了。
 [remote ssh][dev01] pwd
 ```
 
-## 在 Windows 上试一次
+## 在 Windows x64 上安装或解压
 
-1. 下载 `windows-amd64.zip` 并解压。电脑需要 Windows OpenSSH 客户端和 Microsoft Edge WebView2 Runtime。[GitHub Releases](https://github.com/ai-doubao/Portis-Go/releases)
-2. 先用 `ssh` 登录一次 Linux 主机。核对并保存服务器主机密钥，再确认客户端密钥能正常登录。Portis 可用 SSH 代理、默认密钥，或你选中的私钥文件。
-3. 打开 `Portis Desktop.exe`，添加主机。填地址、端口和 Linux 用户名，再给它一个名字，比如 `dev01`。
-4. 在「适配器」中选中这台主机并创建配对。在解压目录运行 `portis.exe setup`，把桌面端给你的配对密钥粘贴到提示处。
+- **MSI 安装版。** 双击 MSI，选「快速安装」会装到 `%LOCALAPPDATA%\Programs\Portis`。要换位置，先点「更改目录」。安装完成后可以直接打开 Portis，也可以从开始菜单打开。卸载入口在 Windows 设置的「已安装的应用」中。
+- **便携版 ZIP。** 解压到想放 Portis 的位置，从该目录打开 `Portis Desktop.exe`。[下载安装包、便携包和 SHA-256 校验值](https://github.com/ai-doubao/Portis-Go/releases)
 
-请让 Portis 窗口保持打开。在 PowerShell 里发出这条请求。
+两个版本都将当前 Windows 账户的设置保存在 `%LOCALAPPDATA%\Portis`。桌面端需要 Microsoft Edge WebView2 Runtime 和 Windows OpenSSH 客户端。安装包和程序均未签名。
+
+1. 先用 `ssh` 登录一次 Linux 主机。核对并保存服务器主机密钥，再确认客户端密钥能正常登录。Portis 可用 SSH 代理、默认密钥，或你选中的私钥文件。
+2. 在 Portis 桌面端添加主机。填地址、端口和 Linux 用户名，再给它起个别名，比如 `dev01`。
+3. 在「适配器」中选中这台主机并创建配对。在 `portis.exe` 所在目录运行 `portis.exe setup`，把配对密钥粘贴到提示处。
+
+请让 Portis 窗口保持打开。在同一目录的 PowerShell 里发出这条请求。
 
 ```powershell
 .\portis.exe request '[remote ssh][dev01] pwd'
@@ -36,7 +40,7 @@ Portis 省掉前面那几轮。AI 给工具这一行就够了。
 
 ## 把 Portis 交给 AI
 
-在 AI 工具的 MCP stdio 设置中，把程序设为 `portis.exe`，参数设为 `mcp`。下面是 Codex 的 `~/.codex/config.toml` 写法。请把路径改成你解压的位置。
+在 AI 工具的 MCP stdio 设置中，把程序设为 `portis.exe`，参数设为 `mcp`。下面是 Codex 的 `~/.codex/config.toml` 写法。请填入安装或解压后的完整程序路径。
 
 ```toml
 [mcp_servers.portis]
@@ -67,14 +71,17 @@ flowchart LR
 
 ## 从源码构建
 
-在装有 Go 1.25 或更新版本及 Node.js 22 的 Windows x64 上运行下面两条命令。构建脚本会核对华为字体包，并把原始字体许可放进 ZIP。
+在 Windows x64 上准备 Go 1.25 或更新版本、Node.js 22、Windows 自带的 .NET Framework 4.x 编译器，以及供 WiX 使用的 x64 .NET 6 或更新运行时。构建时会核对 Noto Sans SC 字体和固定版本的 WiX 工具包。
 
 ```powershell
 go test ./...
 .\scripts\build-windows.ps1
+.\scripts\test-windows-packages.ps1
 ```
 
-压缩包会出现在 `dist/Portis-dev-windows-amd64.zip`，同一目录还有 `SHA256SUMS.txt`。
+`dist/` 中会生成便携版 ZIP、MSI 和 `SHA256SUMS.txt`。请在尚未用 MSI 安装 Portis 的 Windows 账户下运行打包测试。测试会在临时目录中安装并卸载。
+
+发布标签与 [VERSION](./VERSION) 一致。`X.X.X` 的每段为 0–999，分别对应大版本更新、新功能、修复与迭代。
 
 ## 许可证
 

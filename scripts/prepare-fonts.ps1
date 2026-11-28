@@ -2,40 +2,31 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $cache = Join-Path $root '.cache'
 $fonts = Join-Path $root 'cmd/portis-desktop/frontend/public/fonts'
-$archive = Join-Path $cache 'HarmonyOS-Sans-v3.zip'
-$hash = '475613CC1F99205A4371493DDB9CDF88446E01D09561FD01FFDEC2DC406E8D18'
-$url = 'https://developer.huawei.com/images/download/next/HarmonyOS-Sans-v3.zip'
-New-Item -ItemType Directory -Path $cache, $fonts -Force | Out-Null
+$name = 'NotoSansSC-Regular.otf'
+$file = Join-Path $cache $name
+$hash = 'FAA6C9DF652116DDE789D351359F3D7E5D2285A2B2A1F04A2D7244DF706D5EA9'
+$revision = '523d033d6cb47f4a80c58a35753646f5c3608a78'
+$url = "https://raw.githubusercontent.com/notofonts/noto-cjk/$revision/Sans/SubsetOTF/SC/$name"
+New-Item -ItemType Directory -Path $cache,$fonts -Force | Out-Null
 
-if ((Test-Path -LiteralPath $archive) -and (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $hash) {
-    throw 'The cached HarmonyOS Sans archive does not match its SHA-256. Remove it and build again.'
-}
-if (!(Test-Path -LiteralPath $archive)) {
-    $tmp = Join-Path $cache ('fonts-' + [guid]::NewGuid().ToString('N') + '.tmp')
+if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
+    $pending = Join-Path $cache ('font-' + [guid]::NewGuid().ToString('N') + '.tmp')
     try {
-        curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 180 --output $tmp $url
-        if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash -ne $hash) {
-            throw 'The original Huawei font archive could not be verified.'
+        curl.exe --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --max-time 180 --output $pending $url
+        if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $pending -Algorithm SHA256).Hash -cne $hash) {
+            throw 'Could not verify the Noto Sans SC font.'
         }
-        Move-Item -LiteralPath $tmp -Destination $archive
+        if (!(Test-Path -LiteralPath $file)) { Move-Item -LiteralPath $pending -Destination $file }
     } finally {
-        if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp }
+        if (Test-Path -LiteralPath $pending) { Remove-Item -LiteralPath $pending }
     }
 }
-
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [IO.Compression.ZipFile]::OpenRead($archive)
-try {
-    $entries = [ordered]@{
-        'HarmonyOS Sans/HarmonyOS_Sans/HarmonyOS_Sans_Regular.ttf' = 'harmonyos-sans.ttf'
-        'HarmonyOS Sans/HarmonyOS_SansSC/HarmonyOS_SansSC_Regular.ttf' = 'harmonyos-sans-sc.ttf'
-        'HarmonyOS Sans/LICENSE.txt' = 'harmonyos-license.txt'
-    }
-    foreach ($item in $entries.GetEnumerator()) {
-        $entry = $zip.GetEntry($item.Key)
-        if (!$entry) { throw "Missing font archive entry $($item.Key)" }
-        [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $fonts $item.Value), $true)
-    }
-} finally {
-    $zip.Dispose()
+if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -cne $hash) {
+    throw 'The cached Noto Sans SC font has the wrong SHA-256. Remove it before building.'
 }
+# Vite copies every public asset, including generated files left by older builds.
+foreach ($nameFromPreviousBuild in @('harmonyos-sans.ttf','harmonyos-sans-sc.ttf','harmonyos-license.txt')) {
+    $old = Join-Path $fonts $nameFromPreviousBuild
+    if (Test-Path -LiteralPath $old -PathType Leaf) { Remove-Item -LiteralPath $old }
+}
+Copy-Item -LiteralPath $file -Destination (Join-Path $fonts $name)

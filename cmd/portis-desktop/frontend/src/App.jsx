@@ -172,7 +172,6 @@ export function App() {
         </div>
       </main>
       <footer className="shell app-footer">
-        <span>HarmonyOS Sans · Huawei</span>
         {state?.version && <span>{text.version(state.version)}</span>}
       </footer>
     </Theme>
