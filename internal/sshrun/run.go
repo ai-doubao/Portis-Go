@@ -22,7 +22,16 @@ type Result struct {
 
 type Client struct {
 	path           string
-	knownHostsFile string // The native smoke test substitutes an isolated trust file.
+	knownHostsFile string
+}
+
+// WithKnownHostsFile uses a dedicated local trust file in place of the Windows user's file.
+func (c Client) WithKnownHostsFile(path string) (Client, error) {
+	if !localAbsolutePath(path) {
+		return Client{}, errors.New("the Portis known_hosts file requires an absolute local path")
+	}
+	c.knownHostsFile = path
+	return c, nil
 }
 
 func (c Client) Execute(ctx context.Context, target Target, command string) (Result, error) {

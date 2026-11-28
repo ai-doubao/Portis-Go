@@ -2,3 +2,8 @@
 /bin/
 /portis
 /portis.exe
+/.cache/
+/dist/
+/cmd/portis-desktop/frontend/dist/
+/cmd/portis-desktop/frontend/node_modules/
+/cmd/portis-desktop/frontend/public/fonts/
