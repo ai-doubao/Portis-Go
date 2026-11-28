@@ -13,52 +13,71 @@
 
 Say I ask the agent to run `pwd` on a Linux box. It writes a PowerShell script, gets the quotes wrong, and takes another pass. All that to send three letters over SSH.
 
-Here's what I'd rather have it send:
+With Portis, the agent sends this to one tool.
 
 ```text
 [remote ssh][dev01] pwd
 ```
 
-For now, Portis can show what it reads from that line. Try it from the repository root with Go 1.25 or newer:
+## Try it on Windows
+
+1. Download the `windows-amd64.zip` package and extract it. You need the Windows OpenSSH Client and Microsoft Edge WebView2 Runtime. [GitHub Releases](https://github.com/ai-doubao/Portis-Go/releases)
+2. Connect to your Linux host once with regular `ssh`. Check the host key before accepting it and make sure key-based login works. Portis uses the saved host key and either your SSH agent, a default key, or the key file you pick.
+3. Open `Portis Desktop.exe`. Add the host with its address, port, and Linux username. Give it an alias such as `dev01`.
+4. In **Adapters**, pair a new adapter with that host. Run `portis.exe setup` from the extracted folder and paste the key at the prompt.
+
+Try the request from PowerShell with the desktop window open.
 
 ```powershell
-go run ./cmd/portis preview '[remote ssh][dev01] pwd'
+.\portis.exe request '[remote ssh][dev01] pwd'
 ```
 
-```json
-{"host":"dev01","command":"pwd"}
+Check the destination and command in Portis, then approve. The CLI prints JSON with `status`, `result.stdout`, `result.stderr`, and `result.exitCode`. `pwd` should return the remote login directory. For a quick syntax check, use `preview` in place of `request`.
+
+## Connect a coding agent
+
+Point your agent's MCP stdio configuration at `portis.exe` with `mcp` as the argument. For Codex, this is the entry in `~/.codex/config.toml`. Change the path to match where you extracted the ZIP.
+
+```toml
+[mcp_servers.portis]
+command = 'C:\Tools\Portis\portis.exe'
+args = ['mcp']
+tool_timeout_sec = 255
 ```
 
-`dev01` is an alias, not a DNS name. For a name with spaces and punctuation, try `[remote ssh][研发 / Dev #01] pwd`. Inside the alias, write `\]` for `]` and `\\` for `\`. The first space after the closing bracket is the separator; the rest is the command, as written.
-
-A tool can also call `portis preview` without an argument. Write one UTF-8 request to stdin and close it. The request is limited to 16 KiB; a final LF or CRLF is optional and doesn't count. On success, stdout contains one JSON line. Bad input exits `2`; I/O errors exit `1`.
-
-Preview stops at parsing. It doesn't look up the host or open SSH, and the skill isn't ready to install yet.
-
-## Where `pwd` will go
-
-The skill shows the agent how to make the call. The host adapter passes that tool call to Portis. A line that looks like a request in a chat message, file, or SSH output is still just text.
+Copy the [Portis skill](./skills/portis/SKILL.md) directory to the agent's skills folder, such as `~/.agents/skills/` for Codex. Restart the agent after saving its configuration. On the next request, tell it which Portis alias to use. `list_hosts` lists the aliases for the current pairing and `remote_ssh` takes the line above. Use `portis.exe setup work` and `mcp work` if you want a separate pairing profile called `work`.
 
 ```mermaid
 flowchart LR
-    Agent["Coding agent<br/>Portis skill"] --> Adapter["Host tool adapter"]
-    Adapter --> Client["Portis Go client<br/>Check pairing and approval"]
-    Client --> SSH["Windows OpenSSH"]
-    SSH --> Host["Linux host"]
+    Agent["Coding agent<br/>Portis skill"] --> MCP["Portis MCP stdio"]
+    MCP --> Desktop["Portis Desktop<br/>Review command"]
+    Desktop --> SSH["Windows OpenSSH"]
+    SSH --> Linux["Linux host"]
 ```
 
-After approval, the Go client starts Windows OpenSSH directly. The agent gets stdout, stderr, and the exit code back through the adapter. There's no local script to write first.
+## What Portis checks
 
-## Who gets to send a command?
+Pick the hosts each adapter can use. Portis stores the adapter key with Windows DPAPI and displays the full command and destination before each run. A line in a chat message, file, or SSH output is just text. Revoking a pairing stops new requests and cancels any request from that adapter still open in Portis. Apps running as your Windows user share that user's permissions.
 
-The plan is to pair each adapter on this PC with `/portis setup`. You pick the hosts it can use and can revoke that pairing without changing any SSH keys. The pairing credential is separate from the SSH credentials.
+An alias can contain spaces, Chinese characters, and punctuation. For example, `[remote ssh][研发 / Dev #01] pwd`. Within the alias, write `\]` for `]` and `\\` for `\`. The first space after the closing bracket separates the command. A request is one UTF-8 line of up to 16 KiB.
 
-By default, you'd see the destination and the exact command and approve it here before it goes anywhere. Pairing checks access; it doesn't isolate other apps running as your Windows user.
+This preview uses a direct, noninteractive connection. It reads saved host keys from Windows OpenSSH. You can put a separate `known_hosts` file in `%LOCALAPPDATA%\Portis` and restart the desktop to use that file instead. Portis takes its address, port, and login from the host you saved, so SSH config aliases, `ProxyJump`, and port forwarding are outside this version.
 
-That gives the desktop app two things to show: saved hosts and requests to review. Think black, white, and gray on a Swiss grid, set in HarmonyOS Sans.
+There is one active request at a time. You have up to two minutes to approve it, then the command has up to two minutes to finish. Portis returns the first 8 KiB of each output stream and marks truncated output. Cancelling closes the local SSH connection. A process already started on the remote host can continue there.
+
+## Build from source
+
+On Windows x64 with Go 1.25+ and Node.js 22, run the tests and package both executables. The script verifies the Huawei font archive and carries the original font license into the ZIP.
+
+```powershell
+go test ./...
+.\scripts\build-windows.ps1
+```
+
+The package appears at `dist/Portis-dev-windows-amd64.zip` with a `SHA256SUMS.txt` alongside it.
 
 ## License
 
-[GNU Affero General Public License v3.0 only](./LICENSE) (`AGPL-3.0-only`).
+[GNU Affero General Public License v3.0 only](./LICENSE) (`AGPL-3.0-only`). [Bundled components and font terms](./THIRD-PARTY.md)
 
 [![Portis repository metrics from GitHub Readme Stats](https://github-readme-stats.vercel.app/api/pin/?username=ai-doubao&repo=Portis-Go&show_owner=true&theme=graywhite)](https://github.com/ai-doubao/Portis-Go)
