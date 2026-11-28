@@ -40,8 +40,9 @@ func invalidAliasRune(r rune) bool {
 }
 
 type document struct {
-	Version int    `json:"version"`
-	Hosts   []Host `json:"hosts"`
+	Version  int            `json:"version"`
+	Hosts    []Host         `json:"hosts"`
+	Pairings []savedPairing `json:"pairings,omitempty"`
 }
 
 type Store struct {
@@ -86,6 +87,9 @@ func Open(path string) (*Store, error) {
 			return nil, errors.New("Portis settings contain an invalid or duplicate host")
 		}
 		seen[host.Alias] = true
+	}
+	if !validPairings(s.data.Hosts, s.data.Pairings) {
+		return nil, errors.New("Portis settings contain an invalid or duplicate pairing")
 	}
 	return s, nil
 }
@@ -132,6 +136,12 @@ func (s *Store) RemoveHost(alias string) error {
 	}
 	next := s.data
 	next.Hosts = slices.Delete(slices.Clone(next.Hosts), i, i+1)
+	next.Pairings = slices.Clone(next.Pairings)
+	for i, pair := range next.Pairings {
+		if j := slices.Index(pair.Hosts, alias); j >= 0 {
+			next.Pairings[i].Hosts = slices.Delete(slices.Clone(pair.Hosts), j, j+1)
+		}
+	}
 	return s.save(next)
 }
 

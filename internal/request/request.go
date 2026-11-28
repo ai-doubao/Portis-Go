@@ -31,7 +31,7 @@ func Parse(line string) (Request, error) {
 		return Request{}, errors.New("request must be valid UTF-8")
 	}
 	if strings.IndexFunc(line, invalidLineRune) >= 0 {
-		return Request{}, errors.New("expected one line without control characters other than tabs")
+		return Request{}, errors.New("expected one line without directional markers or control characters other than tabs")
 	}
 	rest, ok := strings.CutPrefix(line, prefix)
 	if !ok {
@@ -63,5 +63,5 @@ func Parse(line string) (Request, error) {
 }
 
 func invalidLineRune(r rune) bool {
-	return (r != '\t' && unicode.IsControl(r)) || r == '\u2028' || r == '\u2029'
+	return (r != '\t' && unicode.IsControl(r)) || unicode.Is(unicode.Bidi_Control, r) || r == '\u2028' || r == '\u2029'
 }

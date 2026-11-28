@@ -38,6 +38,7 @@ func TestParseRejectsInvalidInput(t *testing.T) {
 		"blank command":      "[remote ssh][dev01] \t ",
 		"second line":        "[remote ssh][dev01] pwd\nuname",
 		"line separator":     "[remote ssh][dev01] pwd\u2028uname",
+		"direction marker":   "[remote ssh][dev01] pwd\u202E",
 		"carriage return":    "[remote ssh][dev01] pwd\r",
 		"NUL":                "[remote ssh][dev01] pwd\x00",
 		"invalid UTF-8":      "[remote ssh][\xff] pwd",
