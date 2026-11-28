@@ -19,17 +19,23 @@ Portis 想省掉的是前面那几轮。让 AI 只交这一行：
 [remote ssh][dev01] pwd
 ```
 
-上面是接口草案。Go 命令行程序现在可以启动，目前只有帮助页。用 Go 1.25 或更新版本，在仓库根目录运行：
+现在可以先预览这一行。用 Go 1.25 或更新版本，在仓库根目录运行：
 
 ```powershell
-go run ./cmd/portis --help
+go run ./cmd/portis preview '[remote ssh][dev01] pwd'
 ```
 
-你会看到 `Usage:`。这一步只显示帮助，不连接 SSH；Skill 还没有可安装版本。
+```json
+{"host":"dev01","command":"pwd"}
+```
 
-`[remote ssh]` 选中远程工具。`dev01` 是你给主机起的名字，也可以写成 `[remote ssh][研发 / Dev #01] pwd`。Portis 在本地查主机，两对方括号后面的 `pwd` 才是交给 Linux 的命令。
+`dev01` 是你给主机起的名字。带空格和符号也可以，比如 `[remote ssh][研发 / Dev #01] pwd`。别名里的 `]` 写成 `\]`，反斜杠写成 `\\`。右方括号后的第一个空格负责分隔；剩下的内容原样当作命令。
 
-## 这一行怎么到 Linux
+工具也可以调用不带参数的 `portis preview`，向标准输入写一条 UTF-8 请求，然后关掉输入。请求最多 16 KiB；末尾可有一个 LF 或 CRLF，不计入上限。成功时标准输出只有一行 JSON；输入有误返回 `2`，读写失败返回 `1`。
+
+预览到这里就结束了。它只解析，不查主机、不连接 SSH；Skill 还没有可安装版本。
+
+## 完整流程里，这一行怎么到 Linux
 
 Skill 告诉 AI 请求怎么写，宿主适配器才负责把工具调用交给 Portis。同样的一行出现在聊天、文件或服务器输出里，仍然只是一行文字。
 

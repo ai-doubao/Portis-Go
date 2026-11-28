@@ -19,17 +19,23 @@ Here's what I'd rather have it send:
 [remote ssh][dev01] pwd
 ```
 
-That's the interface I want to build. The Go CLI starts, but it only prints help for now. With Go 1.25 or newer, run this from the repository root:
+For now, Portis can show what it reads from that line. Try it from the repository root with Go 1.25 or newer:
 
 ```powershell
-go run ./cmd/portis --help
+go run ./cmd/portis preview '[remote ssh][dev01] pwd'
 ```
 
-You should see `Usage:`. No SSH connection is made, and there's no skill to install yet.
+```json
+{"host":"dev01","command":"pwd"}
+```
 
-`[remote ssh]` selects the tool. `dev01` is just what I call that host in Portis; `[remote ssh][研发 / Dev #01] pwd` works as an example too. Portis looks up the name locally. Linux gets the command after the brackets.
+`dev01` is an alias, not a DNS name. For a name with spaces and punctuation, try `[remote ssh][研发 / Dev #01] pwd`. Inside the alias, write `\]` for `]` and `\\` for `\`. The first space after the closing bracket is the separator; the rest is the command, as written.
 
-## Where `pwd` goes
+A tool can also call `portis preview` without an argument. Write one UTF-8 request to stdin and close it. The request is limited to 16 KiB; a final LF or CRLF is optional and doesn't count. On success, stdout contains one JSON line. Bad input exits `2`; I/O errors exit `1`.
+
+Preview stops at parsing. It doesn't look up the host or open SSH, and the skill isn't ready to install yet.
+
+## Where `pwd` will go
 
 The skill shows the agent how to make the call. The host adapter passes that tool call to Portis. A line that looks like a request in a chat message, file, or SSH output is still just text.
 
