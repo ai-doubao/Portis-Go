@@ -46,7 +46,7 @@ namespace Portis.Setup
                 {
                     try
                     {
-                        window = new SetupWindow(version, folder, resourcePath, Path.Combine(resourcePath, "LICENSE"), installed, removing);
+                        window = new SetupWindow(version, folder, resourcePath, installed, removing);
                         window.StartRequested += () =>
                         {
                             installPath = window.InstallPath;
@@ -110,7 +110,7 @@ namespace Portis.Setup
                 case InstallMessage.InstallEnd:
                     if (record != null && record.FieldCount >= 3 &&
                         String.Equals(productCode, record.GetString(2), StringComparison.OrdinalIgnoreCase))
-                        result = record.GetInteger(3);
+                        result = ToExitCode(record.GetInteger(3));
                     break;
                 case InstallMessage.FatalExit:
                 case InstallMessage.Error:
@@ -137,6 +137,24 @@ namespace Portis.Setup
             var desktop = Path.Combine(installPath, "Portis Desktop.exe");
             window.Dispatcher.BeginInvoke(new Action(() => window.Complete(result, installError, desktop)));
             uiThread.Join();
+        }
+
+        private static int ToExitCode(int actionResult)
+        {
+            // InstallEnd carries an MSI action result. It uses the same values as the action log.
+            switch (actionResult)
+            {
+                case 1:
+                case 5: return 0;
+                case 2: return 1602;
+                case 3: return InstallFailure;
+                case 4: return 1604;
+                case 6: return 1609;
+                case 8: return 1618;
+                case 0:
+                case 7: return 1626;
+                default: return actionResult >= 1000 ? actionResult : InstallFailure;
+            }
         }
 
         private void ReadProgress(Record record)

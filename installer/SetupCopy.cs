@@ -21,9 +21,6 @@ namespace Portis.Setup
         internal string Remove;
         internal string RemoveDescription;
         internal string Cancel;
-        internal string License;
-        internal string LicenseError;
-        internal string FontCredit;
         internal string Installing;
         internal string Repairing;
         internal string Removing;
@@ -69,9 +66,6 @@ namespace Portis.Setup
             Remove = "Remove",
             RemoveDescription = "Uninstall Portis from this PC.",
             Cancel = "Cancel",
-            License = "View AGPL license",
-            LicenseError = "The Portis license could not be opened.",
-            FontCredit = "HarmonyOS Sans © Huawei Device Co., Ltd.",
             Installing = "Installing Portis",
             Repairing = "Repairing Portis",
             Removing = "Removing Portis",
@@ -114,9 +108,6 @@ namespace Portis.Setup
             Remove = "移除",
             RemoveDescription = "从这台电脑卸载 Portis。",
             Cancel = "取消",
-            License = "查看 AGPL 许可证",
-            LicenseError = "未能打开 Portis 许可证。",
-            FontCredit = "HarmonyOS Sans © 华为终端有限公司",
             Installing = "正在安装 Portis",
             Repairing = "正在修复 Portis",
             Removing = "正在移除 Portis",

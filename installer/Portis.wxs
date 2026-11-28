@@ -7,10 +7,13 @@
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <Property Id="PORTISVERSION" Value="$(var.Version)" />
     <Property Id="REBOOT" Value="ReallySuppress" />
-    <Property Id="INSTALLFOLDER" Secure="yes">
+    <Property Id="INSTALLFOLDER" Secure="yes" />
+    <Property Id="PORTISPREVIOUSFOLDER" Secure="yes">
       <RegistrySearch Id="PreviousInstallFolder" Root="HKCU" Key="Software\Portis\Installer"
                       Name="InstallFolder" Type="raw" Bitness="always64" />
     </Property>
+    <SetProperty Id="INSTALLFOLDER" Value="[PORTISPREVIOUSFOLDER]" After="AppSearch"
+                 Condition="NOT INSTALLFOLDER AND PORTISPREVIOUSFOLDER" />
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsFolder" Name="Programs">
         <Directory Id="INSTALLFOLDER" Name="Portis">

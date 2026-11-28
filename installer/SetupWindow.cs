@@ -37,9 +37,7 @@ namespace Portis.Setup
 
         private readonly bool installed;
         private readonly bool maintenance;
-        private readonly string licensePath;
-        private readonly FontFamily englishFont;
-        private readonly FontFamily chineseFont;
+        private readonly FontFamily setupFont;
         private readonly Brush paper;
         private readonly Brush ink;
         private readonly Brush muted;
@@ -49,12 +47,10 @@ namespace Portis.Setup
         private readonly Style secondaryButtonStyle;
         private readonly ComboBox languages = new ComboBox();
         private readonly TextBlock languageLabel = new TextBlock();
-        private readonly TextBlock fontCredit = new TextBlock();
         private readonly ScrollViewer body = new ScrollViewer();
         private readonly Button primary;
         private readonly Button cancel;
         private readonly Button open;
-        private readonly Button license;
 
         private SetupCopy copy = SetupCopy.English;
         private Phase phase;
@@ -77,16 +73,14 @@ namespace Portis.Setup
         private string launchError;
 
         internal SetupWindow(string version, string defaultPath, string fontDirectory,
-            string licensePath, bool installed, bool removalRequested)
+            bool installed, bool removalRequested)
         {
-            this.licensePath = licensePath;
             this.installed = installed;
             maintenance = installed || removalRequested;
             remove = removalRequested;
             installPath = defaultPath;
             folderText = defaultPath ?? string.Empty;
-            englishFont = LoadFont(fontDirectory, "harmonyos-sans.ttf", "./#HarmonyOS Sans", "Segoe UI");
-            chineseFont = LoadFont(fontDirectory, "harmonyos-sans-sc.ttf", "./#HarmonyOS Sans SC", "Microsoft YaHei UI, Segoe UI");
+            setupFont = LoadFont(fontDirectory, "NotoSansSC-Regular.otf", "./#Noto Sans SC", "Segoe UI, Microsoft YaHei UI");
 
             bool highContrast = SystemParameters.HighContrast;
             paper = highContrast ? SystemColors.WindowBrush : Brushes.White;
@@ -119,8 +113,6 @@ namespace Portis.Setup
             cancel = CreateButton(secondaryButtonStyle, delegate { Close(); });
             cancel.IsCancel = true;
             open = CreateButton(secondaryButtonStyle, delegate { OpenPortis(); });
-            license = CreateButton(secondaryButtonStyle, delegate { ShowLicense(); });
-            license.HorizontalAlignment = HorizontalAlignment.Left;
 
             var root = new Grid { Background = paper };
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -224,7 +216,7 @@ namespace Portis.Setup
             {
                 Content = "简体中文",
                 Language = XmlLanguage.GetLanguage("zh-CN"),
-                FontFamily = chineseFont
+                FontFamily = setupFont
             });
             languages.SelectedIndex = 0;
             languages.MinWidth = 100;
@@ -242,26 +234,20 @@ namespace Portis.Setup
 
         private Border BuildFooter()
         {
-            var legal = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
-            legal.Children.Add(license);
-            fontCredit.Foreground = muted;
-            fontCredit.FontSize = 11;
-            fontCredit.TextWrapping = TextWrapping.Wrap;
-            fontCredit.Margin = new Thickness(0, 5, 0, 0);
-            legal.Children.Add(fontCredit);
-
-            var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var actions = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(Gutter, 13, Gutter, 13)
+            };
             cancel.Margin = new Thickness(0, 0, 8, 0);
             open.Margin = new Thickness(0, 0, 8, 0);
             actions.Children.Add(cancel);
             actions.Children.Add(open);
             actions.Children.Add(primary);
 
-            var footer = TwoColumns();
-            footer.Margin = new Thickness(Gutter, 13, Gutter, 13);
-            footer.Children.Add(legal);
-            Place(footer, actions, 0, 1);
-            return new Border { Child = footer, BorderBrush = rule, BorderThickness = new Thickness(0, 1, 0, 0) };
+            return new Border { Child = actions, BorderBrush = rule, BorderThickness = new Thickness(0, 1, 0, 0) };
         }
 
         private void ApplyLanguage()
@@ -269,10 +255,9 @@ namespace Portis.Setup
             bool chinese = languages.SelectedIndex == 1;
             copy = chinese ? SetupCopy.Chinese : SetupCopy.English;
             Language = XmlLanguage.GetLanguage(chinese ? "zh-CN" : "en-US");
-            FontFamily = chinese ? chineseFont : englishFont;
+            FontFamily = setupFont;
             Title = copy.Title;
             languageLabel.Text = copy.LanguageLabel;
-            fontCredit.Text = copy.FontCredit;
             RenderPage();
         }
 
@@ -318,14 +303,12 @@ namespace Portis.Setup
             primary.Visibility = ready || finished ? Visibility.Visible : Visibility.Collapsed;
             cancel.Visibility = ready ? Visibility.Visible : Visibility.Collapsed;
             open.Visibility = finished && !string.IsNullOrWhiteSpace(desktopPath) ? Visibility.Visible : Visibility.Collapsed;
-            license.IsEnabled = phase != Phase.Working;
             primary.IsDefault = finished || ready && !remove;
             cancel.IsCancel = ready;
 
             primary.Content = finished ? (succeeded ? copy.Finish : copy.Close) : ReadyAction();
             cancel.Content = copy.Cancel;
             open.Content = copy.OpenPortis;
-            license.Content = copy.License;
         }
 
         private string ReadyAction()
@@ -648,53 +631,6 @@ namespace Portis.Setup
                 if (dialog.ShowDialog(new DialogOwner(new WindowInteropHelper(this).Handle)) == Forms.DialogResult.OK)
                     folderInput.Text = dialog.SelectedPath;
             }
-        }
-
-        private void ShowLicense()
-        {
-            string text;
-            try
-            {
-                text = File.ReadAllText(licensePath);
-            }
-            catch (Exception error)
-            {
-                MessageBox.Show(this, copy.LicenseError + Environment.NewLine + error.Message,
-                    copy.Title, MessageBoxButton.OK, MessageBoxImage.Error);
-                return;
-            }
-
-            var view = new Window
-            {
-                Owner = this,
-                Title = copy.License,
-                Width = Math.Min(690, SystemParameters.WorkArea.Width),
-                Height = Math.Min(520, SystemParameters.WorkArea.Height),
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                ShowInTaskbar = false,
-                Background = paper,
-                Foreground = ink,
-                FontFamily = FontFamily,
-                FontSize = FontSize,
-                Language = Language,
-                UseLayoutRounding = true
-            };
-            var layout = new DockPanel { Margin = new Thickness(18) };
-            var close = CreateButton(mainButtonStyle, delegate { view.Close(); });
-            close.Content = copy.Close;
-            close.IsCancel = true;
-            close.IsDefault = true;
-            close.HorizontalAlignment = HorizontalAlignment.Right;
-            close.Margin = new Thickness(0, 12, 0, 0);
-            DockPanel.SetDock(close, Dock.Bottom);
-            layout.Children.Add(close);
-            var document = ReadOnlyText(text);
-            document.FontFamily = Mono;
-            AutomationProperties.SetName(document, copy.License);
-            layout.Children.Add(document);
-            view.Content = layout;
-            view.ContentRendered += delegate { document.Focus(); };
-            view.ShowDialog();
         }
 
         private void OpenPortis()

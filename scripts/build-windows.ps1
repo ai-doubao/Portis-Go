@@ -58,7 +58,6 @@ try {
     Copy-Item -LiteralPath 'skills','assets' -Recurse -Destination $stage
     $third = Join-Path $stage 'licenses'
     New-Item -ItemType Directory -Path $third | Out-Null
-    Copy-Item -LiteralPath (Join-Path $frontend 'public/fonts/harmonyos-license.txt') -Destination (Join-Path $third 'HarmonyOS-Sans.txt')
     $goRoot = go env GOROOT
     if ($LASTEXITCODE -ne 0) { throw 'Could not locate the Go license.' }
     Copy-Notices $goRoot (Join-Path $third 'go-runtime')

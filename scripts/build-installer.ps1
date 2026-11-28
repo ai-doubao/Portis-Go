@@ -69,9 +69,7 @@ $uiDll = Join-Path $Work 'PortisSetup.dll'
 $support = @(
     $dtfLibrary
     (Join-Path $installer 'EmbeddedUI.config')
-    (Join-Path $fonts 'harmonyos-sans.ttf')
-    (Join-Path $fonts 'harmonyos-sans-sc.ttf')
-    (Join-Path $Payload 'LICENSE')
+    (Join-Path $fonts 'NotoSansSC-Regular.otf')
 )
 & (Join-Path $sfx 'tools/WixToolset.Dtf.MakeSfxCA.exe') $uiDll (Join-Path $sfx 'tools/x64/SfxCA.dll') $managed @support
 if ($LASTEXITCODE -ne 0) { throw 'Could not embed the Portis installer UI.' }
