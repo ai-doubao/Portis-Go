@@ -19,14 +19,18 @@ With Portis, the agent sends this to one tool.
 [remote ssh][dev01] pwd
 ```
 
-## Try it on Windows
+## Install or unpack on Windows x64
 
-1. Download the `windows-amd64.zip` package and extract it. You need the Windows OpenSSH Client and Microsoft Edge WebView2 Runtime. [GitHub Releases](https://github.com/ai-doubao/Portis-Go/releases)
-2. Connect to your Linux host once with regular `ssh`. Check the host key before accepting it and make sure key-based login works. Portis uses the saved host key and either your SSH agent, a default key, or the key file you pick.
-3. Open `Portis Desktop.exe`. Add the host with its address, port, and Linux username. Give it an alias such as `dev01`.
-4. In **Adapters**, pair a new adapter with that host. Run `portis.exe setup` from the extracted folder and paste the key at the prompt.
+- **Installer (`.msi`).** Double-click the MSI and choose **Quick install** to use `%LOCALAPPDATA%\Programs\Portis`. Choose **Change folder** to use another directory. Open Portis from the completion page or the Start menu. Windows Settings lists Portis under **Installed apps** for uninstalling.
+- **Portable ZIP.** Extract the ZIP wherever you want to keep Portis, then run `Portis Desktop.exe` from that folder. [Download both packages and SHA-256 checksums](https://github.com/ai-doubao/Portis-Go/releases)
 
-Try the request from PowerShell with the desktop window open.
+Both packages use the current Windows account's settings in `%LOCALAPPDATA%\Portis`. Portis Desktop needs Microsoft Edge WebView2 Runtime and the Windows OpenSSH Client. The Windows packages are unsigned.
+
+1. Connect to your Linux host once with regular `ssh`. Check the host key before accepting it and make sure key-based login works. Portis uses the saved host key and either your SSH agent, a default key, or the key file you pick.
+2. In Portis Desktop, add the host with its address, port, and Linux username. Give it an alias such as `dev01`.
+3. In **Adapters**, pair a new adapter with that host. Run `portis.exe setup` from the folder containing `portis.exe` and paste the key at the prompt.
+
+Try the request from PowerShell in that folder with the desktop window open.
 
 ```powershell
 .\portis.exe request '[remote ssh][dev01] pwd'
@@ -36,7 +40,7 @@ Check the destination and command in Portis, then approve. The CLI prints JSON w
 
 ## Connect a coding agent
 
-Point your agent's MCP stdio configuration at `portis.exe` with `mcp` as the argument. For Codex, this is the entry in `~/.codex/config.toml`. Change the path to match where you extracted the ZIP.
+Point your agent's MCP stdio configuration at `portis.exe` with `mcp` as the argument. For Codex, this is the entry in `~/.codex/config.toml`. Use the full path to the installed or extracted executable.
 
 ```toml
 [mcp_servers.portis]
@@ -67,14 +71,17 @@ There is one active request at a time. You have up to two minutes to approve it,
 
 ## Build from source
 
-On Windows x64 with Go 1.25+ and Node.js 22, run the tests and package both executables. The script verifies the Huawei font archive and carries the original font license into the ZIP.
+On Windows x64, use Go 1.25+, Node.js 22, the Windows .NET Framework 4.x compiler, and an x64 .NET 6 or newer runtime for WiX. The build verifies the Noto Sans SC font and pinned WiX inputs before use.
 
 ```powershell
 go test ./...
 .\scripts\build-windows.ps1
+.\scripts\test-windows-packages.ps1
 ```
 
-The package appears at `dist/Portis-dev-windows-amd64.zip` with a `SHA256SUMS.txt` alongside it.
+The build writes the Portable ZIP, MSI, and `SHA256SUMS.txt` to `dist/`. Run the package test in a Windows profile without an existing Portis MSI installation. It installs and uninstalls in a temporary directory.
+
+The release tag matches [VERSION](./VERSION). Each part of `X.X.X` is 0–999. The first part is for major updates, the second for new features, and the third for fixes and iterations.
 
 ## License
 
