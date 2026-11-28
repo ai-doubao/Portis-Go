@@ -56,6 +56,39 @@ function Test-Client([string]$Folder) {
     }
 }
 
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Text;
+
+public static class PortisShortcut
+{
+    [ComImport, Guid("000214F9-0000-0000-C000-000000000046")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellLinkW
+    {
+        [PreserveSig]
+        int GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int length, IntPtr findData, uint flags);
+    }
+
+    public static string ReadTarget(string shortcut)
+    {
+        var type = Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046"));
+        var link = Activator.CreateInstance(type);
+        try
+        {
+            ((IPersistFile)link).Load(shortcut, 0);
+            var path = new StringBuilder(32768);
+            int result = ((IShellLinkW)link).GetPath(path, path.Capacity, IntPtr.Zero, 4);
+            Marshal.ThrowExceptionForHR(result);
+            return Environment.ExpandEnvironmentVariables(path.ToString());
+        }
+        finally { Marshal.ReleaseComObject(link); }
+    }
+}
+'@
+
 function Invoke-Msi([string]$Operation, [string[]]$Extra) {
     $log = Join-Path $scratch ($Operation.TrimStart('/') + '.log')
     $msiexec = Join-Path $env:WINDIR 'System32/msiexec.exe'
@@ -79,12 +112,12 @@ try {
     $path = (Get-ItemProperty -LiteralPath $settingsKey).InstallFolder.TrimEnd('\')
     if ($path -cne $installed) { throw 'Windows Installer used the wrong directory.' }
     if (!(Test-Path -LiteralPath $startMenu -PathType Leaf)) { throw 'Portis Start menu shortcut is missing.' }
-    $shell = New-Object -ComObject WScript.Shell
-    $target = $shell.CreateShortcut($startMenu).TargetPath
+    # Read the Unicode link target without the legacy WScript ANSI conversion.
+    $target = [PortisShortcut]::ReadTarget($startMenu)
     $desktop = Join-Path $installed 'Portis Desktop.exe'
-    if (!$target -or !(Test-Path -LiteralPath $target -PathType Leaf) -or
-        (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -cne (Get-FileHash -LiteralPath $desktop -Algorithm SHA256).Hash) {
-        throw 'The Start menu shortcut does not resolve to the installed desktop binary.'
+    if ($target -ne $desktop) {
+        $testTarget = $target.Replace($scratch, '[test directory]')
+        throw "The Start menu shortcut has an unexpected target: $testTarget"
     }
     foreach ($file in @('portis.exe','Portis Desktop.exe','VERSION','LICENSE','skills/portis/SKILL.md','assets/licenses/NotoSansSC-OFL.txt')) {
         $portableHash = (Get-FileHash -LiteralPath (Join-Path $portable $file)).Hash
