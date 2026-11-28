@@ -14,9 +14,11 @@ if ($Version -cnotmatch '\A(?:0|[1-9][0-9]{0,2})(?:\.(?:0|[1-9][0-9]{0,2})){2}\z
 if (!$OutDir) { $OutDir = Join-Path $root 'dist' }
 $OutDir = [IO.Path]::GetFullPath($OutDir)
 $frontend = Join-Path $root 'cmd/portis-desktop/frontend'
-$stage = Join-Path ([IO.Path]::GetTempPath()) ('portis-build-' + [guid]::NewGuid().ToString('N'))
-$name = "Portis-$Version-windows-x86_64-portable.zip"
-$package = Join-Path $OutDir $name
+$work = Join-Path ([IO.Path]::GetTempPath()) ('portis-build-' + [guid]::NewGuid().ToString('N'))
+$stage = Join-Path $work 'payload'
+$packages = Join-Path $work 'packages'
+$zipName = "Portis-$Version-windows-x86_64-portable.zip"
+$msiName = "Portis-$Version-windows-x86_64-installer.msi"
 
 function Copy-Notices([string]$Source, [string]$Destination) {
     $notices = @(Get-ChildItem -LiteralPath $Source -File | Where-Object { $_.Name -match '^(LICENSE|LICENCE|COPYING|NOTICE|COPYRIGHT|PATENTS)([._-].*)?$' })
@@ -26,7 +28,7 @@ function Copy-Notices([string]$Source, [string]$Destination) {
     }
 }
 
-New-Item -ItemType Directory -Path $stage,$OutDir -Force | Out-Null
+New-Item -ItemType Directory -Path $stage,$packages,$OutDir -Force | Out-Null
 Push-Location $root
 try {
     $env:GOTOOLCHAIN = 'local'
@@ -52,6 +54,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Portis Desktop build failed.' }
 
     Copy-Item -LiteralPath 'LICENSE','README.md','README.zh-CN.md','THIRD-PARTY.md' -Destination $stage
+    [IO.File]::WriteAllText((Join-Path $stage 'VERSION'), "$Version`n", [Text.UTF8Encoding]::new($false))
     Copy-Item -LiteralPath 'skills','assets' -Recurse -Destination $stage
     $third = Join-Path $stage 'licenses'
     New-Item -ItemType Directory -Path $third | Out-Null
@@ -73,11 +76,21 @@ try {
         }
     }
 
-    Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $package -CompressionLevel Optimal -Force
-    $hash = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
-    [IO.File]::WriteAllText((Join-Path $OutDir 'SHA256SUMS.txt'), "$hash  $name`n", [Text.UTF8Encoding]::new($false))
-    "Package: $package"
+    Compress-Archive -Path (Join-Path $stage '*') -DestinationPath (Join-Path $packages $zipName) -CompressionLevel Optimal
+    & (Join-Path $PSScriptRoot 'build-installer.ps1') -Version $Version -Payload $stage `
+        -Work (Join-Path $work 'msi') -Destination (Join-Path $packages $msiName)
+
+    $hashes = foreach ($name in @($zipName, $msiName)) {
+        $hash = (Get-FileHash -LiteralPath (Join-Path $packages $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+        "$hash  $name"
+    }
+    foreach ($name in @($zipName, $msiName)) {
+        $destination = Join-Path $OutDir $name
+        Move-Item -LiteralPath (Join-Path $packages $name) -Destination $destination -Force
+        "Package: $destination"
+    }
+    [IO.File]::WriteAllText((Join-Path $OutDir 'SHA256SUMS.txt'), ($hashes -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
 } finally {
     Pop-Location
-    Remove-Item -LiteralPath $stage -Recurse -Force
+    Remove-Item -LiteralPath $work -Recurse -Force
 }
