@@ -10,14 +10,20 @@ import (
 	"github.com/ai-doubao/Portis-Go/internal/request"
 )
 
+var version = "dev"
+
 const helpText = `Portis command-line tools
 
 Usage:
   portis --help               Show this help
-  portis preview [request]    Print the host alias and command as JSON
+  portis --version            Print the version
+  portis preview [request]    Read a request without sending it
+  portis setup [profile]      Save a pairing key from Portis Desktop
+  portis request [request]    Ask Portis Desktop to approve and run a request
+  portis mcp [profile]        Serve Portis tools over MCP stdio
 
-Without a request argument, preview reads one UTF-8 request from stdin.
-Preview does not look up hosts, open SSH, or run commands.
+Omit the request argument to read one UTF-8 request from stdin.
+Setup and MCP use the default profile when no profile is given.
 `
 
 func main() {
@@ -32,31 +38,48 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		return 0
 	}
-	if args[0] == "preview" && len(args) <= 2 {
-		return preview(args[1:], stdin, stdout, stderr)
+	if len(args) == 1 && args[0] == "--version" {
+		if _, err := fmt.Fprintln(stdout, version); err != nil {
+			fmt.Fprintln(stderr, "portis: could not write the version")
+			return 1
+		}
+		return 0
+	}
+	if len(args) <= 2 {
+		switch args[0] {
+		case "preview":
+			return preview(args[1:], stdin, stdout, stderr)
+		case "setup", "request", "mcp":
+			return runClient(args, stdin, stdout, stderr)
+		}
 	}
 
 	fmt.Fprintln(stderr, "portis: unexpected arguments; see portis --help")
 	return 2
 }
 
-func preview(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	var line string
+func requestLine(args []string, stdin io.Reader) (string, error) {
 	if len(args) == 1 {
-		line = args[0]
-	} else {
-		// Allow a trailing CRLF plus a sentinel byte to detect oversized input.
-		data, err := io.ReadAll(io.LimitReader(stdin, request.MaxBytes+3))
-		if err != nil {
-			fmt.Fprintln(stderr, "portis: could not read the request")
-			return 1
-		}
-		line = string(data)
-		if withoutLF, ok := strings.CutSuffix(line, "\n"); ok {
-			line = strings.TrimSuffix(withoutLF, "\r")
-		}
+		return args[0], nil
 	}
+	// Allow a trailing CRLF plus a sentinel byte to detect oversized input.
+	data, err := io.ReadAll(io.LimitReader(stdin, request.MaxBytes+3))
+	if err != nil {
+		return "", err
+	}
+	line := string(data)
+	if withoutLF, ok := strings.CutSuffix(line, "\n"); ok {
+		line = strings.TrimSuffix(withoutLF, "\r")
+	}
+	return line, nil
+}
 
+func preview(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	line, err := requestLine(args, stdin)
+	if err != nil {
+		fmt.Fprintln(stderr, "portis: could not read the request")
+		return 1
+	}
 	parsed, err := request.Parse(line)
 	if err != nil {
 		fmt.Fprintln(stderr, "portis:", err)
